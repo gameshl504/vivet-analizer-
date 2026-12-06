@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VIVET Analizador de Replay</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0a1426; color: #f0f7ff; margin: 0; padding: 24px 16px; font-size: 17px; }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 8px; }
+  p { color: #bae6fd; }
+  .box { background: #0c1f63; border: 1px solid #93c5fd; border-radius: 14px; padding: 18px; margin-top: 16px; }
+  input[type=file] { color: #fff; }
+  ul { padding-left: 20px; }
+  .err { color: #fca5a5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Analizador de replay .hbr2</h1>
+  <p>Sube un replay para ver los goles, las asistencias y los jugadores detectados.</p>
+  <div class="box">
+    <input type="file" id="file" accept=".hbr2">
+    <div id="out"></div>
+  </div>
+</main>
+<script>
+  const out = document.getElementById('out');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  document.getElementById('file').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    out.textContent = 'Analizando...';
+    try {
+      const r = await fetch('/api/parse', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: await file.arrayBuffer() });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'No se pudo analizar');
+      out.innerHTML = `<h2>Goles (${j.goals.length})</h2><ul>${j.goals.map(g => `<li>${esc(g.scorer)}${g.assist ? ' · asistencia: ' + esc(g.assist) : ''}</li>`).join('') || '<li>Sin goles detectados</li>'}</ul><h2>Jugadores (${j.players.length})</h2><ul>${j.players.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
+    } catch (err) {
+      out.innerHTML = `<p class="err">${esc(err.message)}</p>`;
+    }
+  });
+</script>
+</body>
+</html>
